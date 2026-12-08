@@ -186,6 +186,14 @@ Invoke-RestMethod "$api/orders/$($o.data.id)" -Headers $h          # PAID a mome
 Invoke-RestMethod "$api/orders/$($o.data.id)/payment" -Headers $h
 ```
 
+### Looking inside the databases (pgAdmin installed on your PC)
+
+Each database is published on `localhost`, so your own pgAdmin can connect (Register, then Server):
+Host `localhost`, Port / Database / User / Password from the table in `README.md` (e.g. `5436`, `order_db`, `order_user`, `order_pwd`).
+Quick way: pgAdmin, then **Object, then Import/Export Servers**, import `docs/pgadmin-servers.json`, then enter each password once.
+Tables appear after each service has started once. Tip: register a user and an order, then refresh `credentials`, `users`, `orders`
+and `payments` to see database-per-service live.
+
 Watch the **notification-service** terminal: it prints every event it receives.
 
 ## 8. Experiments (best way to learn)

@@ -1,0 +1,49 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "beeraz product_db",
+      "Group": "Beeraz",
+      "Host": "localhost",
+      "Port": 5433,
+      "MaintenanceDB": "product_db",
+      "Username": "product_user",
+      "SSLMode": "prefer"
+    },
+    "2": {
+      "Name": "beeraz auth_db",
+      "Group": "Beeraz",
+      "Host": "localhost",
+      "Port": 5434,
+      "MaintenanceDB": "auth_db",
+      "Username": "auth_user",
+      "SSLMode": "prefer"
+    },
+    "3": {
+      "Name": "beeraz user_db",
+      "Group": "Beeraz",
+      "Host": "localhost",
+      "Port": 5435,
+      "MaintenanceDB": "user_db",
+      "Username": "user_user",
+      "SSLMode": "prefer"
+    },
+    "4": {
+      "Name": "beeraz order_db",
+      "Group": "Beeraz",
+      "Host": "localhost",
+      "Port": 5436,
+      "MaintenanceDB": "order_db",
+      "Username": "order_user",
+      "SSLMode": "prefer"
+    },
+    "5": {
+      "Name": "beeraz payment_db",
+      "Group": "Beeraz",
+      "Host": "localhost",
+      "Port": 5437,
+      "MaintenanceDB": "payment_db",
+      "Username": "payment_user",
+      "SSLMode": "prefer"
+    }
+  }
+}
