@@ -1,0 +1,12 @@
+﻿packages:
+  - 'beeraz-*'
+
+# Allow only the build scripts that are really needed.
+allowBuilds:
+  '@nestjs/core': false
+  '@scarf/scarf': false
+  '@parcel/watcher': false
+  esbuild: true
+
+autoInstallPeers: true
+strictPeerDependencies: false

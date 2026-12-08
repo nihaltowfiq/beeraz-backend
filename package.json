@@ -1,0 +1,16 @@
+{
+  "name": "beeraz-backend",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Polyrepo runner: each beeraz-* folder is an independent repo. pnpm workspaces are used only to install, run, build, lint and format all of them at once.",
+  "engines": { "node": ">=22.0.0", "pnpm": ">=10.0.0" },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./beeraz-*\" start:dev",
+    "build": "pnpm --filter \"./beeraz-*\" build",
+    "lint": "pnpm --filter \"./beeraz-*\" lint",
+    "format": "pnpm --filter \"./beeraz-*\" format",
+    "infra:deps": "docker compose up -d rabbitmq product-db auth-db user-db order-db payment-db",
+    "infra:up": "docker compose up -d --build",
+    "infra:down": "docker compose down"
+  }
+}

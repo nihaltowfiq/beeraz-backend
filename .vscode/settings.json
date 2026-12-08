@@ -1,0 +1,4 @@
+{
+  // Every beeraz-* folder is its own repo with its own ESLint/tsconfig: lint each from its own folder.
+  "eslint.workingDirectories": [{ "pattern": "./beeraz-*" }]
+}

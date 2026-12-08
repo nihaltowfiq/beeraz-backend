@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beeraz microservices: how everything connects</title>
+<style>
+  :root { --bg:#f7f8fa; --card:#fff; --ink:#1c2430; --mute:#5d6b7c; --line:#d8dee6;
+          --tcp:#2563eb; --evt:#ea580c; --cons:#16a34a; --db:#64748b; --http:#7c3aed; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#10151c; --card:#18202a; --ink:#e6ebf1; --mute:#9aa8b8; --line:#2b3643; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, Segoe UI, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:1100px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:38px 0 10px; }
+  p.sub { color:var(--mute); margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  svg { width:100%; height:auto; display:block; }
+  svg text { fill:var(--ink); font-family:system-ui, Segoe UI, sans-serif; }
+  .box { fill:var(--card); stroke:var(--line); stroke-width:1.5; }
+  .gw { stroke:var(--http); stroke-width:2; }
+  .svc { stroke:var(--tcp); stroke-width:2; }
+  .mq  { fill:color-mix(in srgb, var(--evt) 12%, var(--card)); stroke:var(--evt); stroke-width:2; }
+  .dbp { fill:color-mix(in srgb, var(--db) 15%, var(--card)); stroke:var(--db); stroke-width:1.2; }
+  .t-s { font-size:12px; fill:var(--mute); }
+  .t-b { font-weight:600; font-size:14px; }
+  .l-http { stroke:var(--http); stroke-width:2; fill:none; }
+  .l-tcp  { stroke:var(--tcp); stroke-width:2; fill:none; }
+  .l-pub  { stroke:var(--evt); stroke-width:2; fill:none; stroke-dasharray:6 4; }
+  .l-con  { stroke:var(--cons); stroke-width:2; fill:none; stroke-dasharray:6 4; }
+  .legend { display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:12px; color:var(--mute); font-size:13px; }
+  .legend i { display:inline-block; width:26px; height:0; border-top:3px solid; vertical-align:middle; margin-right:6px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mute); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  code { background:color-mix(in srgb, var(--db) 14%, transparent); padding:1px 6px; border-radius:5px; font-size:13px; }
+  ol.flow { list-style:none; margin:0; padding:0; counter-reset:s; }
+  ol.flow li { counter-increment:s; display:grid; grid-template-columns:34px 78px 1fr; gap:10px; align-items:start;
+               padding:9px 0; border-bottom:1px solid var(--line); }
+  ol.flow li:last-child { border-bottom:0; }
+  ol.flow li::before { content:counter(s); width:26px; height:26px; border-radius:50%; background:var(--ink); color:var(--bg);
+                       display:grid; place-items:center; font-size:13px; font-weight:700; }
+  .tag { font-size:11px; font-weight:700; padding:3px 0; border-radius:6px; text-align:center; color:#fff; margin-top:2px; }
+  .HTTP { background:var(--http); } .TCP { background:var(--tcp); } .EVENT { background:var(--evt); }
+  .DB { background:var(--db); } .REACT { background:var(--cons); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:860px) { .grid2 { grid-template-columns:1fr; } }
+  .note { color:var(--mute); font-size:13px; margin-top:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Beeraz microservices: how everything connects</h1>
+  <p class="sub">Local ports are shown in brackets. Open <code>LEARNING.md</code> next to this page for the explanations.</p>
+
+  <h2>1. The big picture</h2>
+  <div class="card">
+  <svg viewBox="0 0 1100 700" role="img" aria-label="System architecture">
+    <defs>
+      <marker id="aH" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7c3aed"/></marker>
+      <marker id="aT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2563eb"/></marker>
+      <marker id="aP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ea580c"/></marker>
+      <marker id="aC" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#16a34a"/></marker>
+    </defs>
+
+    <!-- client -->
+    <rect class="box" x="450" y="10" width="200" height="52" rx="10"/>
+    <text class="t-b" x="550" y="33" text-anchor="middle">React / Next.js</text>
+    <text class="t-s" x="550" y="51" text-anchor="middle">browser or mobile app</text>
+
+    <!-- gateway -->
+    <rect class="box gw" x="400" y="110" width="300" height="82" rx="12"/>
+    <text class="t-b" x="550" y="135" text-anchor="middle">API Gateway  [4080]</text>
+    <text class="t-s" x="550" y="155" text-anchor="middle">REST /api/v1  ·  checks the JWT</text>
+    <text class="t-s" x="550" y="173" text-anchor="middle">validates input  ·  forwards over TCP</text>
+    <path class="l-http" d="M550 62 V108" marker-end="url(#aH)"/>
+    <text class="t-s" x="562" y="90">HTTP + JSON</text>
+
+    <!-- services: auth 20, user 235, product 450, order 665, payment 880 (w=200) -->
+    <g>
+      <rect class="box svc" x="20" y="285" width="200" height="130" rx="12"/>
+      <text class="t-b" x="120" y="311" text-anchor="middle">auth-service</text>
+      <text class="t-s" x="120" y="329" text-anchor="middle">TCP :4002 · register, login</text>
+      <text class="t-s" x="120" y="345" text-anchor="middle">signs the JWT</text>
+      <rect class="dbp" x="45" y="364" width="150" height="34" rx="17"/>
+      <text class="t-s" x="120" y="386" text-anchor="middle">auth_db :5434</text>
+
+      <rect class="box svc" x="235" y="285" width="200" height="130" rx="12"/>
+      <text class="t-b" x="335" y="311" text-anchor="middle">user-service</text>
+      <text class="t-s" x="335" y="329" text-anchor="middle">TCP :4003 · profiles</text>
+      <text class="t-s" x="335" y="345" text-anchor="middle">also reads user_queue</text>
+      <rect class="dbp" x="260" y="364" width="150" height="34" rx="17"/>
+      <text class="t-s" x="335" y="386" text-anchor="middle">user_db :5435</text>
+
+      <rect class="box svc" x="450" y="285" width="200" height="130" rx="12"/>
+      <text class="t-b" x="550" y="311" text-anchor="middle">product-service</text>
+      <text class="t-s" x="550" y="329" text-anchor="middle">TCP :4001 · products CRUD</text>
+      <text class="t-s" x="550" y="345" text-anchor="middle">publishes product.*</text>
+      <rect class="dbp" x="475" y="364" width="150" height="34" rx="17"/>
+      <text class="t-s" x="550" y="386" text-anchor="middle">product_db :5433</text>
+
+      <rect class="box svc" x="665" y="285" width="200" height="130" rx="12"/>
+      <text class="t-b" x="765" y="311" text-anchor="middle">order-service</text>
+      <text class="t-s" x="765" y="329" text-anchor="middle">TCP :4004 · orders</text>
+      <text class="t-s" x="765" y="345" text-anchor="middle">also reads order_queue</text>
+      <rect class="dbp" x="690" y="364" width="150" height="34" rx="17"/>
+      <text class="t-s" x="765" y="386" text-anchor="middle">order_db :5436</text>
+
+      <rect class="box svc" x="880" y="285" width="200" height="130" rx="12"/>
+      <text class="t-b" x="980" y="311" text-anchor="middle">payment-service</text>
+      <text class="t-s" x="980" y="329" text-anchor="middle">TCP :4005 · payments</text>
+      <text class="t-s" x="980" y="345" text-anchor="middle">also reads payment_queue</text>
+      <rect class="dbp" x="905" y="364" width="150" height="34" rx="17"/>
+      <text class="t-s" x="980" y="386" text-anchor="middle">payment_db :5437</text>
+    </g>
+
+    <!-- gateway -> services (TCP) -->
+    <path class="l-tcp" d="M430 192 V240 H120 V283" marker-end="url(#aT)"/>
+    <path class="l-tcp" d="M470 192 V250 H335 V283" marker-end="url(#aT)"/>
+    <path class="l-tcp" d="M550 192 V283" marker-end="url(#aT)"/>
+    <path class="l-tcp" d="M630 192 V250 H765 V283" marker-end="url(#aT)"/>
+    <path class="l-tcp" d="M670 192 V240 H980 V283" marker-end="url(#aT)"/>
+    <text class="t-s" x="12" y="236" fill="#2563eb">TCP request / response</text>
+
+    <!-- order -> product (sync TCP): short arrow across the gap between the two boxes -->
+    <path class="l-tcp" d="M665 300 H652" marker-end="url(#aT)"/>
+
+    <!-- RabbitMQ -->
+    <rect class="mq" x="20" y="500" width="1060" height="84" rx="14"/>
+    <text class="t-b" x="550" y="524" text-anchor="middle">RabbitMQ message broker  [5672, UI :15672]</text>
+    <g font-size="12">
+      <rect class="box" x="40"  y="538" width="150" height="30" rx="8"/><text class="t-s" x="115" y="558" text-anchor="middle">user_queue</text>
+      <rect class="box" x="215" y="538" width="190" height="30" rx="8"/><text class="t-s" x="310" y="558" text-anchor="middle">notification_queue</text>
+      <rect class="box" x="430" y="538" width="190" height="30" rx="8"/><text class="t-s" x="525" y="558" text-anchor="middle">product_events_queue</text>
+      <rect class="box" x="645" y="538" width="170" height="30" rx="8"/><text class="t-s" x="730" y="558" text-anchor="middle">payment_queue</text>
+      <rect class="box" x="840" y="538" width="150" height="30" rx="8"/><text class="t-s" x="915" y="558" text-anchor="middle">order_queue</text>
+    </g>
+
+    <!-- publish arrows (orange): service -> broker -->
+    <path class="l-pub" d="M90 415 V498" marker-end="url(#aP)"/>
+    <path class="l-pub" d="M520 415 V498" marker-end="url(#aP)"/>
+    <path class="l-pub" d="M700 415 V498" marker-end="url(#aP)"/>
+    <path class="l-pub" d="M950 415 V498" marker-end="url(#aP)"/>
+    <!-- consume arrows (green): broker -> service -->
+    <path class="l-con" d="M335 498 V417" marker-end="url(#aC)"/>
+    <path class="l-con" d="M830 498 V417" marker-end="url(#aC)"/>
+    <path class="l-con" d="M1010 498 V417" marker-end="url(#aC)"/>
+
+    <!-- notification -->
+    <rect class="box svc" x="400" y="630" width="300" height="58" rx="12" style="stroke:#16a34a"/>
+    <text class="t-b" x="550" y="654" text-anchor="middle">notification-service</text>
+    <text class="t-s" x="550" y="672" text-anchor="middle">no database, no TCP: only listens, then "sends" e-mails</text>
+    <path class="l-con" d="M360 586 V610 H460 V628" marker-end="url(#aC)"/>
+    <path class="l-con" d="M525 586 V628" marker-end="url(#aC)"/>
+  </svg>
+  <div class="legend">
+    <span><i style="border-color:#7c3aed"></i>HTTP (client to gateway)</span>
+    <span><i style="border-color:#2563eb"></i>TCP request/response (caller waits)</span>
+    <span><i style="border-color:#ea580c;border-top-style:dashed"></i>publish event (fire and forget)</span>
+    <span><i style="border-color:#16a34a;border-top-style:dashed"></i>consume event (react)</span>
+  </div>
+  <p class="note">Extra synchronous call not drawn above: <b>order-service asks product-service over TCP</b> for the price before saving an order.
+  Every database belongs to exactly one service; no service reads another service's database.</p>
+  </div>
+
+  <h2>2. Who sends which event to which queue</h2>
+  <div class="card">
+  <table>
+    <tr><th>Event</th><th>Published by</th><th>Dropped into queue</th><th>Consumed by → what it does</th></tr>
+    <tr><td><code>user.registered</code></td><td>auth-service</td><td><code>user_queue</code><br><code>notification_queue</code></td><td>user-service → creates the profile<br>notification-service → "welcome e-mail"</td></tr>
+    <tr><td><code>order.created</code></td><td>order-service</td><td><code>payment_queue</code><br><code>notification_queue</code></td><td>payment-service → creates a payment<br>notification-service → "order received"</td></tr>
+    <tr><td><code>payment.completed</code></td><td>payment-service</td><td><code>order_queue</code><br><code>notification_queue</code></td><td>order-service → status PENDING → PAID<br>notification-service → "payment receipt"</td></tr>
+    <tr><td><code>product.created</code></td><td>product-service</td><td><code>product_events_queue</code></td><td>notification-service → "new product" push</td></tr>
+  </table>
+  <p class="note">Rule used everywhere: a queue is the mailbox of ONE consumer service. A publisher that wants two services to hear an event drops a copy in both mailboxes.</p>
+  </div>
+
+  <h2>3. Step by step</h2>
+  <div class="grid2">
+    <div class="card">
+      <b>A. Register, then login</b>
+      <ol class="flow">
+        <li><span class="tag HTTP">HTTP</span><span><code>POST /auth/register</code> with email, password, name reaches the gateway (no JWT needed).</span></li>
+        <li><span class="tag TCP">TCP</span><span>Gateway sends <code>auth.register</code> to auth-service and waits.</span></li>
+        <li><span class="tag DB">DB</span><span>auth-service hashes the password and saves it in <code>auth_db</code>.</span></li>
+        <li><span class="tag EVENT">EVENT</span><span>auth-service publishes <code>user.registered</code> to <code>user_queue</code> and <code>notification_queue</code>, then answers the gateway right away.</span></li>
+        <li><span class="tag REACT">REACT</span><span>user-service creates the profile in <code>user_db</code>. notification-service logs the welcome e-mail. Both happen after the HTTP response.</span></li>
+        <li><span class="tag HTTP">HTTP</span><span><code>POST /auth/login</code> → gateway → <code>auth.login</code> → auth-service checks the password and signs a JWT (<code>sub</code> = user id).</span></li>
+        <li><span class="tag HTTP">HTTP</span><span>From now on the client sends <code>Authorization: Bearer &lt;jwt&gt;</code>. The gateway verifies it with the shared secret; no call to auth-service is needed.</span></li>
+      </ol>
+    </div>
+    <div class="card">
+      <b>B. Place an order</b>
+      <ol class="flow">
+        <li><span class="tag HTTP">HTTP</span><span><code>POST /orders</code> with productId, quantity and the JWT. The gateway takes <code>userId</code> from the token.</span></li>
+        <li><span class="tag TCP">TCP</span><span>Gateway sends <code>order.create</code> to order-service and waits.</span></li>
+        <li><span class="tag TCP">TCP</span><span>order-service asks product-service <code>product.find_one</code> for the price and stock.</span></li>
+        <li><span class="tag DB">DB</span><span>order-service saves the order (status PENDING, price copied) in <code>order_db</code>.</span></li>
+        <li><span class="tag EVENT">EVENT</span><span>Publishes <code>order.created</code> to <code>payment_queue</code> and <code>notification_queue</code>, then answers HTTP 201 with the PENDING order.</span></li>
+        <li><span class="tag REACT">REACT</span><span>payment-service saves a payment in <code>payment_db</code> and publishes <code>payment.completed</code> to <code>order_queue</code> and <code>notification_queue</code>.</span></li>
+        <li><span class="tag REACT">REACT</span><span>order-service flips the order to PAID. notification-service logs the receipt.</span></li>
+        <li><span class="tag HTTP">HTTP</span><span><code>GET /orders/:id</code> a moment later now shows <code>PAID</code> (eventual consistency).</span></li>
+      </ol>
+    </div>
+  </div>
+  <h2>4. Architecture and design patterns covered</h2>
+  <div class="card">
+  <table>
+    <tr><th>Concept</th><th>Status</th><th>Where</th></tr>
+    <tr><td>Microservices (independent services in one repo), database-per-service</td><td>Covered</td><td>one folder and one database per service</td></tr>
+    <tr><td>API Gateway</td><td>Covered</td><td>JWT check, validation, HTTP to TCP</td></tr>
+    <tr><td>Synchronous request/response</td><td>Covered</td><td>gateway to services; order to product (TCP)</td></tr>
+    <tr><td>Event-driven architecture</td><td>Covered</td><td>RabbitMQ events and queues (section 2)</td></tr>
+    <tr><td>Choreography</td><td>Covered</td><td>order, payment, order flow: no central coordinator</td></tr>
+    <tr><td>Orchestration</td><td>Small examples</td><td>gateway <code>GET /orders/:id/payment</code>; no saga orchestrator</td></tr>
+    <tr><td>Saga</td><td>Happy path only</td><td>no failure or compensation step yet</td></tr>
+    <tr><td>Eventual consistency, idempotent consumer, data snapshot</td><td>Covered</td><td>PENDING to PAID; payment ignores duplicates; order copies price</td></tr>
+    <tr><td>Domain-Driven Design</td><td>Strategic basics only</td><td>each service is a bounded context; no aggregates or value objects</td></tr>
+    <tr><td>CQRS, event sourcing, outbox, retries, dead-letter, circuit breaker</td><td>Not covered</td><td>next steps in LEARNING.md section 9</td></tr>
+  </table>
+  </div>
+</main>
+</body>
+</html>
